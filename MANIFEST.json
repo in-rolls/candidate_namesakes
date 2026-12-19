@@ -65,17 +65,17 @@
     {
       "path": "data/release/contests.parquet",
       "rows": 474969,
-      "sha256": "9a35dfd39063b36f5fc7fbe6ca4f03bb6e4e0bd59223c4521fb49f17dc296f0a"
+      "sha256": "617f56856a3857fceac1e34eeeaeace010d541808c4feea8c9869559ea30928d"
     },
     {
       "path": "data/release/namesake_candidates.parquet",
-      "rows": 45444,
-      "sha256": "672ba18abb5cb3084a6a5116a9bd100f8a771e0edd0e8c7a8694d0e61f9676c0"
+      "rows": 45446,
+      "sha256": "0b0a306451922f00fb71965cb061c3f43412a748c2578485594119cb4504eb70"
     },
     {
       "path": "data/release/name_pairs.parquet",
-      "rows": 140128,
-      "sha256": "db6556ba3e66706052a4b18dc5bddf7525370cdc6d813ba751d44d4f7cc313b1"
+      "rows": 140129,
+      "sha256": "24f344e163e0a25152b5f0272cd675aaad02c96f8100f0cc9d26acc33152d45a"
     },
     {
       "path": "data/release/summary.csv",

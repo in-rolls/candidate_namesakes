@@ -12,14 +12,15 @@ any signal says the names resemble each other:
 - ``is_same_except_initials``: the same once one-letter words are dropped
   (K. MOORTHY, A. K. MOORTHY, S. MOORTHY). Where names carry the father's or
   village initial, this is the usual form a namesake takes.
-- ``is_contained``: every word of one name is in the other (MADAN RAY, MADAN
-  KISHOR RAY).
+- ``is_contained``: every word of one name is in the other, including a full
+  word (MADAN RAY, MADAN KISHOR RAY).
 - ``differing_word_similarity``: 1 minus the normalized edit distance between
   the words the two names do not share, on the folded spelling. Shared words
   (a surname, Devi, Kumar) are set aside first, because they make whole-name
   similarity high for names no one would confuse (ANIL KUMAR SINGH, NIRMAL
   KUMAR SINGH).
 - ``shares_a_word``: the names have a word in common, or both are one word.
+  A word can also be recovered inside a joined Latin spelling (see below).
   Without it, similarity can pair names with nothing alike (BEBY SINHA, SIMA
   DEVI).
 """
@@ -65,6 +66,27 @@ def shares_a_word(a, b):
     return bool(full_a & full_b)
 
 
+def joined_word_similarity(joined, spaced):
+    """Recover a two-word Latin name when its other word differs by one vowel."""
+    words = spaced.split()
+    if len(words) != 2 or min(map(len, words)) < 2 or not joined.isascii():
+        return None
+    first, last = words
+    if joined.startswith(first):
+        variants = (joined[len(first) :], last)
+    elif joined.endswith(last):
+        variants = (joined[: -len(last)], first)
+    else:
+        return None
+    short, long = sorted(variants, key=len)
+    if len(long) != len(short) + 1 or not long.isascii() or not long.isalpha():
+        return None
+    edits = Levenshtein.editops(long, short)
+    if len(edits) == 1 and long[edits[0].src_pos] in "AEIOU":
+        return Levenshtein.normalized_similarity(short, long)
+    return None
+
+
 def without_initials(key):
     """The full words, joined without spaces (PANNIR SELVAM = PANNIRSELVAM)."""
     return "".join(sorted(word for word in key.split() if len(word) > 1))
@@ -77,9 +99,14 @@ def score(a, b):
     full_a, full_b = without_initials(a), without_initials(b)
     initials = bool(full_a) and full_a == full_b
     only_a, only_b = differing_words(a, b)
-    contained = not only_a or not only_b
-    similarity = differing_word_similarity(a, b)
-    return False, initials, contained, similarity, shares_a_word(a, b)
+    contained = (not only_a or not only_b) and bool(full_a and full_b)
+    shared = shares_a_word(a, b)
+    if not shared and ((" " in a) != (" " in b)):
+        joined, spaced = (b, a) if " " in a else (a, b)
+        similarity = joined_word_similarity(joined, spaced)
+        if similarity is not None:
+            return False, initials, contained, similarity, True
+    return False, initials, contained, differing_word_similarity(a, b), shared
 
 
 def alias_match(one, two):

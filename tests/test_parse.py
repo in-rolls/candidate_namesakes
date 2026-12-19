@@ -113,3 +113,18 @@ def test_bracketed_alias():
 def test_alias_word_before_a_bracket():
     parsed = parse_name("RITA DEVI OR (REKHA KUMARI)")
     assert parsed.name == "RITA DEVI" and parsed.aliases == ("REKHA KUMARI",)
+
+
+@pytest.mark.parametrize(
+    "raw, name, relative",
+    [
+        ("A.K.S/O RAMSAJEEWAN", "A K", "RAMSAJEEWAN"),
+        ("JANKI /W/O BHARTHA", "JANKI", "BHARTHA"),
+        ("Prathapan(s/o Ayyappan)", "PRATHAPAN", "AYYAPPAN"),
+        ("RAM [S/O LATE HARI] SINGH", "RAM SINGH", "HARI"),
+    ],
+)
+def test_punctuation_before_relation(raw, name, relative):
+    parsed = parse_name(raw)
+    assert (parsed.name, parsed.relative, parsed.aliases) == (name, relative, ())
+    assert parse_name("C. O. PAUL").name == "C O PAUL"

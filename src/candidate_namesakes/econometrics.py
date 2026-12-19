@@ -20,6 +20,7 @@ etable / maketables) and macros to ``tabs/`` and figures to ``figs/``.
 
 import json
 from pathlib import Path
+from statistics import NormalDist
 
 import maketables as mt
 import matplotlib.pyplot as plt
@@ -31,6 +32,7 @@ from rapidfuzz import fuzz
 from candidate_namesakes import plotstyle
 from candidate_namesakes.check_votes import contests_with_votes, resemblance_to
 from candidate_namesakes.count_namesakes import load as load_local
+from candidate_namesakes.entry import entry_outputs
 from candidate_namesakes.tcpd import PHOTO_RULE, read_tcpd
 
 TABS = Path("tabs")
@@ -210,12 +212,10 @@ def mark_incumbents(usable):
 def _prepare_tcpd(source):
     tcpd = read_tcpd(source)
     pairs = pd.read_parquet("data/release/tcpd/name_pairs.parquet")
-    usable = tcpd[
-        (tcpd.Poll_No == 0)
-        & (~tcpd.names_abbreviated)
-        & (tcpd.Valid_Votes > 0)
-        & tcpd.Votes.notna()
+    results = tcpd[
+        (tcpd.Poll_No == 0) & (tcpd.Valid_Votes > 0) & tcpd.Votes.notna()
     ].copy()
+    usable = results[~results.names_abbreviated].copy()
     usable["log_votes"] = np.log1p(usable["Votes"])
     usable["ym"] = usable["Year"] * 100 + usable["month"].fillna(0)
     usable["post2015"] = (usable["ym"] >= PHOTO_RULE).astype(int)
@@ -269,11 +269,11 @@ def _prepare_tcpd(source):
     attach(is_party & (pos <= 2), "like_leader")
     attach(is_party & (incumbent | national), "like_exante")
     attach(is_party & (pos >= 3), "like_minor_party")
-    return usable, ind
+    return usable, ind, results
 
 
 def confusion_table(d):
-    """Table 1: leader resemblance and the minor-party placebo, three outcomes."""
+    """leader resemblance and the minor-party placebo, three outcomes."""
     d = _tiers(_tiers(d.copy(), "like_leader"), "like_minor_party", "m_")
     regs = ["t_exact", "t_init", "t_look", "m_exact", "m_init", "m_look"]
     regs.append("log_name_freq")
@@ -292,11 +292,17 @@ def confusion_table(d):
             "Contests": [f"{d.row_id.nunique():,}"] * 3,
         },
     )
+    # Replacing M with T+M makes the coefficient on T equal beta - delta,
+    # retaining the joint covariance and the original constituency clusters.
+    contrast = d.copy()
+    for key in ("exact", "init", "look"):
+        contrast["m_" + key] += contrast["t_" + key]
+    fits["difference"] = _fit(contrast, "log_votes", regs)
     return fits, d
 
 
 def targets_table(d, ind):
-    """Table 2: close-name and look-alike premium across targets and samples."""
+    """close-name and look-alike premium across targets and samples."""
     every = _sample(ind)
     specs = [
         ("Top-2 leader", d, "like_leader"),
@@ -338,7 +344,7 @@ def _photo_fit(d, outcome, post, trend=False):
 
 
 def photo_table(d):
-    """Table 3: does the 2015 break survive a trend and a narrower window?"""
+    """does the 2015 break survive a trend and a narrower window?"""
     window = d[(d.Year >= 2005) & (d.Year <= 2019)]
     fits = []
     for out in ["rank_pct", "log_votes"]:
@@ -353,7 +359,7 @@ def photo_table(d):
         "photo_rule.tex",
         fits,
         keep,
-        "Sample as in Table 1. Trend terms are in decades from 1 May 2015. "
+        "Sample as in Table~\\ref{tab:confusion}. Trends in decades from 1 May 2015. "
         "Standard errors clustered by constituency in parentheses.",
         model_heads=["1962-2026", "+ trend", "2005-2019"] * 2,
     )
@@ -434,7 +440,7 @@ def plot_photo(es_fits, breaks):
 
 
 def overturn_table(usable, ind, conf_fits):
-    """Table 4: could the runner-up's namesakes have cost them the seat?
+    """could the runner-up's namesakes have cost them the seat?
 
     A runner-up's independent namesake's diverted votes are its votes times
     1 - exp(-b) for its tier's log premium b (point estimate and 95% bounds).
@@ -446,10 +452,12 @@ def overturn_table(usable, ind, conf_fits):
     margin = margin[runners["Party"].reindex(winners.index) != "IND"].dropna()
 
     log_fit = conf_fits["log_votes"]
+    critical = NormalDist().inv_cdf(1 - 0.05 / (2 * 3))
     bounds = {
+        "adjusted": conf_fits["difference"].coef(),
         "point": log_fit.coef(),
-        "low": log_fit.coef() - 1.96 * log_fit.se(),
-        "high": log_fit.coef() + 1.96 * log_fit.se(),
+        "low": log_fit.coef() - critical * log_fit.se(),
+        "high": log_fit.coef() + critical * log_fit.se(),
     }
     nm = _tiers(ind[ind.row_id.isin(margin.index)].copy(), "like_runner_up")
     nm["tier"] = np.select(
@@ -484,7 +492,8 @@ def overturn_table(usable, ind, conf_fits):
         {
             ("", "Runner-up has one"): [f"{r['contests']:,}" for r in rows],
             (spanner, "All votes (bound)"): [f"{r['bound']:,}" for r in rows],
-            (spanner, "Votes owed to name"): [f"{r['point']:,}" for r in rows],
+            (spanner, "Full premium"): [f"{r['point']:,}" for r in rows],
+            (spanner, "Net of placebo"): [f"{r['adjusted']:,}" for r in rows],
             (spanner, r"95\% range"): [f"{r['low']:,}-{r['high']:,}" for r in rows],
         },
         index=[r["label"] for r in rows],
@@ -492,16 +501,17 @@ def overturn_table(usable, ind, conf_fits):
     table.columns = pd.MultiIndex.from_tuples(table.columns)
     notes = (
         f"Counts of contests among {len(margin):,} general-election contests "
-        "with a party runner-up. Votes owed to the name: each runner-up "
-        "namesake's votes times 1 - exp(-b), b its tier's log premium in "
-        "Table 1 (95\\% range from b's confidence interval)."
+        "with a party runner-up. Full premium and net of placebo use the log "
+        "coefficients and leader-minus-placebo differences in "
+        "Table~\\ref{tab:confusion}, respectively. The range uses simultaneous "
+        "Bonferroni bands for the three full premiums."
     )
     (TABS / "overturn.tex").write_text(mt.MTable(table, notes=notes).make("tex"))
     return rows, len(margin), third_over
 
 
 def bihar_table(source):
-    """Table 5: Bihar panchayats, candidates ranked below second place."""
+    """Bihar panchayats, candidates ranked below second place."""
     candidates = load_local(source)
     local_pairs = pd.read_parquet("data/release/name_pairs.parquet")
     people = contests_with_votes(candidates)
@@ -537,7 +547,7 @@ def bihar_table(source):
     return fits, len(d), d.row_id.nunique()
 
 
-def write_macros(usable, ind, d, conf, targets, photo, breaks, overturn, bihar):
+def write_macros(usable, ind, d, conf, targets, photo, breaks, overturn, bihar, entry):
     pr = pd.read_csv("data/release/tcpd/pair_rates.csv")
     pr = pr[pr["level"] == "exact"].set_index(["election", "pair"])["per_10000"]
     rows, n_margin, third_over = overturn
@@ -580,6 +590,14 @@ def write_macros(usable, ind, d, conf, targets, photo, breaks, overturn, bihar):
     ours = check["is_incumbent"]
     late = d["Year"] >= 2024
     macros = {
+        **entry,
+        "ovNet": str(look["adjusted"]),
+        "netExact": est(conf["difference"], "t_exact", 3),
+        "netExactSe": se(conf["difference"], "t_exact", 3),
+        "netInit": est(conf["difference"], "t_init", 3),
+        "netInitSe": se(conf["difference"], "t_init", 3),
+        "netLook": est(conf["difference"], "t_look", 3),
+        "netLookSe": se(conf["difference"], "t_look", 3),
         "incAgree": f"{100 * (ours == tcpd_inc).mean():.1f}",
         "incRecall": f"{100 * ours[tcpd_inc].mean():.0f}",
         "incPrecision": f"{100 * tcpd_inc[ours].mean():.0f}",
@@ -692,7 +710,14 @@ def main():
     TABS.mkdir(parents=True, exist_ok=True)
     FIGS.mkdir(parents=True, exist_ok=True)
     source = json.loads(Path("data/source.json").read_text())
-    usable, ind = _prepare_tcpd(source)
+    usable, ind, results = _prepare_tcpd(source)
+    entry = entry_outputs(
+        usable,
+        pd.read_parquet("data/release/tcpd/name_pairs.parquet"),
+        results,
+        TABS,
+        FIGS,
+    )
     d = _sample(ind[ind.Position > 2])
     conf, d = confusion_table(d)
     targets = targets_table(d, ind)
@@ -702,7 +727,7 @@ def main():
     plot_photo(conf["es"], breaks)
     overturn = overturn_table(usable, ind, conf)
     bihar = bihar_table(source)
-    write_macros(usable, ind, d, conf, targets, photo, breaks, overturn, bihar)
+    write_macros(usable, ind, d, conf, targets, photo, breaks, overturn, bihar, entry)
     print(breaks.round(3).to_string(index=False))
 
 

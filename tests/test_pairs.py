@@ -59,3 +59,30 @@ def test_one_full_word_and_an_initial():
     a, b = fold("PANNEERSELVAM O"), fold("PANNERSELVAM O")
     assert score(a, b)[4] and score(a, b)[3] >= 0.7
     assert score(fold("PANNEERSELVAM O"), fold("PANNIR SELVAM M"))[1]
+
+
+@pytest.mark.parametrize(
+    "one, two, expected",
+    [
+        ("Kanhiya Lal S/o Goutam Lal", "Kanhaiyalal S/o Amritlal", True),
+        ("PARSHURAM S/O RAM ASRE", "PARASHU RAM S/O ALGU", True),
+        ("RAMPAL", "RAM LAL", False),
+        ("KANHIYALAL", "KANIYA LAL", False),
+        ("RAMU", "R AM", False),
+        ("S.S/O SOHANLAL", "S.SONCHA", False),
+    ],
+)
+def test_split_spelling_in_published_match_tier(one, two, expected):
+    import pandas as pd
+
+    from candidate_namesakes.names import add_name_columns
+    from candidate_namesakes.pairs import build_pairs
+    from candidate_namesakes.tcpd import tier
+
+    candidates = pd.DataFrame(
+        {"candidate_name": [one, two], "candidate_id": [1, 2], "row_id": [1, 1]}
+    ).assign(is_duplicate_record=False)
+    candidates = add_name_columns(candidates, "candidate_name", False)
+    for frame in (candidates, candidates.iloc[::-1]):
+        levels = tier(build_pairs(frame)).dropna().tolist()
+        assert levels == (["lookalike"] if expected else [])

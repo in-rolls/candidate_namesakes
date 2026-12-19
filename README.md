@@ -107,12 +107,12 @@ suggestive, not proof of planting.
 | Assembly   | spelling      |                               9.9 |                              5.4 |    1.85 |
 | Assembly   | alias         |                              10.1 |                              5.4 |    1.87 |
 | Assembly   | initials      |                              23.2 |                             10.9 |    2.13 |
-| Assembly   | lookalike     |                              48.2 |                             27.6 |    1.75 |
+| Assembly   | lookalike     |                              48.1 |                             27.5 |    1.75 |
 | Lok Sabha  | exact         |                               7.6 |                              2.9 |    2.58 |
 | Lok Sabha  | spelling      |                               8.7 |                              3.5 |    2.49 |
 | Lok Sabha  | alias         |                               8.7 |                              3.5 |    2.50 |
 | Lok Sabha  | initials      |                              22.0 |                              7.0 |    3.14 |
-| Lok Sabha  | lookalike     |                              46.0 |                             17.1 |    2.69 |
+| Lok Sabha  | lookalike     |                              46.0 |                             17.0 |    2.70 |
 
 <!-- tcpd:end -->
 
@@ -124,7 +124,11 @@ Lok Sabha seats in 2014 with two candidates of the same full name; the parsed
 names give 31.
 
 How names are cleaned before matching, and what each source prints in the
-name field, is in [docs/names.md](docs/names.md).
+name field, is in [docs/names.md](docs/names.md). The results input keeps the
+official printed name. Here the parser separates family relationships before
+comparison. For joined and split Latin spellings such as Kanhiya Lal and
+Kanhaiyalal, the look-alike rule recognizes the shared word and checks for
+a single added or omitted vowel in the other word.
 
 ## Look-alike names
 
@@ -299,8 +303,29 @@ uv sync --group dev
 make fetch        # download the pinned input and print its SHA-256
 make build        # write data/release/ and MANIFEST.json (about 3 minutes)
 make check-votes  # write data/release/vote_check.csv and its README table
+make tcpd
+make paper
 make test
 ```
+
+The [paper](ms/main.pdf) starts with [strategic entry](src/candidate_namesakes/entry.py).
+The [table](tabs/entry.tex) and [figure](figs/entry.png) compare candidates from
+the previous top two parties with other party candidates on the same ballot,
+including ballots with no independents. [Ballot-level forecasts](tabs/forecasts.csv)
+start in 1980. For year `Year`, both statewide elections (`year1`, `year2`)
+and the training outcomes end by `Year - 2`. The [entry code](src/candidate_namesakes/entry.py)
+fits `benchmark` using the previous margin (`gap`) and its log after adding one.
+The full `forecast` adds previous local top-two share (`combined`), statewide
+winner-minus-runner-up party share (`balance`), its change (`swing`), mean
+prior margin (`state_gap`) and chamber. Margins, swings, and the difference in
+close-name incidence (`close`) are in percentage points. Missing realized
+margins (`actual`) are excluded only when scoring predictions. Join `row_id`
+to [contests](data/release/tcpd/contests.parquet) to identify a seat.
+
+The spelling benchmark uses independents
+in other seats in the same state election. The [transfer scenarios](tabs/overturn.tex)
+use the full log premium and the difference from the minor-party premium.
+Rebuilding the paper requires XeLaTeX and latexmk.
 
 `MANIFEST.json` records the input and every output of `make build` with row
 counts and SHA-256.

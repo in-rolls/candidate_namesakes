@@ -15,7 +15,9 @@ below have done what rules can.
    zero for the Devanagari abbreviation mark (मोO, मो0 for मो०). Repaired and
    recorded in `repairs`.
 3. **Relation and relative.** KULDEEP S/O NARAIN SINGH, RAJU S/o LATE
-   CHALUVASHETTY, पूसी देवी पत्नी सेवाराम. The relative's name is kept, without
+   CHALUVASHETTY, पूसी देवी पत्नी सेवाराम. The parser also recognizes
+   markers next to initials or inside parentheses, as in A.K.S/O RAMSAJEEWAN
+   and Prathapan(s/o Ayyappan). The relative's name is kept, without
    "LATE". पति is not read as a relation: it is part of names (कमला पति देवी).
 4. **Brackets.** The SEC's number (MANJU DEVI (2)), the Tamil alias marker (எ),
    or anything else, which is kept as a note without guessing what it is: a
@@ -52,9 +54,9 @@ Share of distinct printed names from which each kind was taken out, written by
 | Material                                                   |     Bihar |   Rajasthan |   TCPD lok sabha |   TCPD assembly |
 |:-----------------------------------------------------------|----------:|------------:|-----------------:|----------------:|
 | Distinct printed names                                     | 407718.00 |    31409.00 |         72788.00 |       321291.00 |
-| Title (DR, SHRI, SMT, KUMARI, श्रीमती, TMT)                |      0.69 |        0.11 |             2.50 |            2.12 |
-| Relation and relative (S/O, W/O, पत्नी)                    |      0.00 |        0.05 |             0.44 |            0.53 |
-| Alias (URF, ALIAS, @, उर्फ, (எ), A/B)                      |      0.67 |        0.27 |             1.11 |            1.11 |
+| Title (DR, SHRI, SMT, KUMARI, श्रीमती, TMT)                  |      0.69 |        0.11 |             2.50 |            2.12 |
+| Relation and relative (S/O, W/O, पत्नी)                      |      0.00 |        0.05 |             0.45 |            0.53 |
+| Alias (URF, ALIAS, @, उर्फ, (எ), A/B)                       |      0.67 |        0.27 |             1.10 |            1.11 |
 | SEC numbering of namesakes ((1), -2, II)                   |      0.75 |        0.00 |             0.00 |            0.00 |
 | Bracketed or other notes (nickname, caste, symbol, number) |      0.04 |        0.03 |             1.95 |            1.48 |
 | Repaired typing slip (zero for O, comma-reversed order)    |      0.26 |        0.00 |             1.47 |            1.73 |
@@ -64,11 +66,11 @@ Share of distinct printed names from which each kind was taken out, written by
 Examples (two per source where any):
 
 - **Title (DR, SHRI, SMT, KUMARI, श्रीमती, TMT)**: `KUMARI SAVINA` → name `SAVINA`; `कुमारी रिंकु द्विवेदी` → name `रिंकु द्विवेदी`; `KU. SANTA` → name `SANTA`; `SHRI LAL` → name `LAL`; `PROF. DNYANESHWAR DAMU MALI` → name `DNYANESHWAR DAMU MALI`; `DR. BHASKAR GHOSH` → name `BHASKAR GHOSH`; `DR. KUMAR INDRADEV` → name `KUMAR INDRADEV`; `SMT ADITY DAWESAR` → name `ADITY DAWESAR`
-- **Relation and relative (S/O, W/O, पत्नी)**: `शैल पुत्री देवी` → name `शैल`; `भंवरूखां पुत्र अस्तअली खां` → name `भंवरूखां`; `MANOJ KANWAR W/O MAGAN SINGH` → name `MANOJ KANWAR`; `VINOD KUMAR GUPTA S/O HANS RAJ GUPTA` → name `VINOD KUMAR GUPTA`; `LAL BAHADUR YADAV S/O KHILARI` → name `LAL BAHADUR YADAV`; `MAHENDER SINGH S/O SAUDAGAR MAL` → name `MAHENDER SINGH`; `RAGHBIR S/O AMI LAL` → name `RAGHBIR`
-- **Alias (URF, ALIAS, @, उर्फ, (எ), A/B)**: `मिथिलेश  कुमार उर्फ़ मिथिलेश राम` → name `मिथिलेश कुमार`; `जगदवन  गिरी उर्फ़ जगदावन  गिरी` → name `जगदवन गिरी`; `ANJU/ ANTIM BALA` → name `ANJU`; `ALKA URF ALKA SINGH` → name `ALKA`; `Abhishek Kumar Alias Rinku Ji` → name `ABHISHEK KUMAR`; `BIRAJDAR SHARNAPPA KALAPPA ALIAS AAPPA BIRAJDAR` → name `BIRAJDAR SHARNAPPA KALAPPA`; `Amar kant Vats urf Sohan Jha` → name `AMAR KANT VATS`; `SURYODHAN SINGH DHURWE ALIAS BAJRANGI` → name `SURYODHAN SINGH DHURWE`
+- **Relation and relative (S/O, W/O, पत्नी)**: `शैल पुत्री देवी` → name `शैल`; `भंवरूखां पुत्र अस्तअली खां` → name `भंवरूखां`; `MANOJ KANWAR W/O MAGAN SINGH` → name `MANOJ KANWAR`; `K. RAGESH  S/O. JANARDHANAN` → name `K RAGESH`; `BALBIR SINGH S/O MOLAR` → name `BALBIR SINGH`; `RAM ABHILAKH S/O JAGANNATH` → name `RAM ABHILAKH`; `DHARAMBIR SINGH S/O PADAM SINGH` → name `DHARAMBIR SINGH`
+- **Alias (URF, ALIAS, @, उर्फ, (எ), A/B)**: `मिथिलेश  कुमार उर्फ़ मिथिलेश राम` → name `मिथिलेश कुमार`; `जगदवन  गिरी उर्फ़ जगदावन  गिरी` → name `जगदवन गिरी`; `ANJU/ ANTIM BALA` → name `ANJU`; `ALKA URF ALKA SINGH` → name `ALKA`; `Abhishek Kumar Alias Rinku Ji` → name `ABHISHEK KUMAR`; `MAHADEO PRASAD MISHRA ALIAS MIMSHI` → name `MAHADEO PRASAD MISHRA`; `Amar kant Vats urf Sohan Jha` → name `AMAR KANT VATS`; `BADRI PRASAD ALIAS LALA GURU` → name `BADRI PRASAD`
 - **SEC numbering of namesakes ((1), -2, II)**: `शोभा देवी (1)` → name `शोभा देवी`; `AWADHESH PRASAD 02` → name `AWADHESH PRASAD`
-- **Bracketed or other notes (nickname, caste, symbol, number)**: `GANESH YADAV (VISHWAS)` → name `GANESH YADAV`; `MANOJ (MANOJ KUMAR)` → name `MANOJ`; `LALU RAM LAUR (BHEEL)` → name `LALU RAM LAUR`; `JAINARAYAN (JAINYA)` → name `JAINARAYAN`; `ARASUR MANOHARAN (a) MANOHARAN, S` → name `S ARASUR MANOHARAN MANOHARAN`; `VALABHBHAI CHANABHAI SOJITRA (V. C. PATEL)` → name `VALABHBHAI CHANABHAI SOJITRA`; `P.R.N.(KAKA)` → name `P R N`; `GADA(SHAH) BABUBHAI MEGHJI` → name `GADA BABUBHAI MEGHJI`
-- **Repaired typing slip (zero for O, comma-reversed order)**: `सुमन कु0 सहनी` → name `सुमन कु सहनी`; `सूर्य न0 साह` → name `सूर्य न साह`; `KALAISELVAN, K` → name `K KALAISELVAN`; `VETRIVEL, N.` → name `N VETRIVEL`; `MEIYAPPAN, R.` → name `R MEIYAPPAN`; `KALIVARADHAN, V.A.T.` → name `V A T KALIVARADHAN`
+- **Bracketed or other notes (nickname, caste, symbol, number)**: `GANESH YADAV (VISHWAS)` → name `GANESH YADAV`; `MANOJ (MANOJ KUMAR)` → name `MANOJ`; `LALU RAM LAUR (BHEEL)` → name `LALU RAM LAUR`; `JAINARAYAN (JAINYA)` → name `JAINARAYAN`; `(KUNWAR) ROBIN TYAGI` → name `ROBIN TYAGI`; `HARESHBHAI BABUBHAI VEGAD (HARABHAI)` → name `HARESHBHAI BABUBHAI VEGAD`; `MOHD. JAHANGIR ALI ( MJ)` → name `MOHD JAHANGIR ALI`; `NAJBHAI HARSURBHAI (DERBHAI)` → name `NAJBHAI HARSURBHAI`
+- **Repaired typing slip (zero for O, comma-reversed order)**: `सुमन कु0 सहनी` → name `सुमन कु सहनी`; `सूर्य न0 साह` → name `सूर्य न साह`; `KANDASWAMY, M.` → name `M KANDASWAMY`; `Elangovan, P.D.` → name `P D ELANGOVAN`; `MEIYAPPAN, R.` → name `R MEIYAPPAN`; `KALIVARADHAN, V.A.T.` → name `V A T KALIVARADHAN`
 - **Has initials**: `A RAHIM` → name `A RAHIM`; `A SUBHAN` → name `A SUBHAN`; `REHANA B` → name `REHANA B`; `RAJENDRA PRASAD M,EEENA` → name `RAJENDRA PRASAD M EEENA`; `JAYAPRASAD M.G` → name `JAYAPRASAD M G`; `P.K. ANNA PATIL` → name `P K ANNA PATIL`; `THAIVANAYAGAM P.` → name `THAIVANAYAGAM P`; `C. P. SINGH` → name `C P SINGH`
 - **Placeholder, not a name (VACANT, NOTA)**: `???? ???? ???` → name `nan`; `8084925202` → name `nan`; `NOTA` → name `nan`; `None of the Above` → name `nan`; `None Of The Above` → name `nan`; `None of the Above` → name `nan`
 
@@ -79,5 +81,13 @@ Examples (two per source where any):
 Within a contest, two candidates are compared at these levels, strictest first:
 the same parsed name; the same once spelling variants are folded and word order
 is ignored; one name or alias is an alias of the other; the same once initials
-are dropped; one name inside the other; the words they do not share at least
+are dropped; one name inside the other with at least one full word in common; the words they do not share at least
 0.7 similar by edit distance, when they share a word other than an initial.
+
+For a one-word Latin spelling beside a two-word spelling, the matcher can
+recover an intact word at either end. It requires both printed words to have at
+least two letters. The remaining parts must differ by one inserted or omitted
+vowel after spelling normalization. Their similarity is measured on those parts
+alone, with the usual 0.7 cutoff for a look-alike. For example, Kanhiya Lal
+and Kanhaiyalal share Lal and differ by one vowel in the first part. Rampal
+and Ram Lal share Ram, but Pal and Lal start with different consonants.

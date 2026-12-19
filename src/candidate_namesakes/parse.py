@@ -61,7 +61,8 @@ UNAMBIGUOUS_DEGREE = re.compile(r"PHIL|PH\.?\s?D|B\.?\s?B|LL|SC|ED|COM", re.IGNO
 
 RELATIONS = {"S": "son of", "D": "daughter of", "W": "wife of", "C": "care of"}
 RELATION_LATIN = re.compile(
-    r"[\s,]+(?:(?P<code>[SDWC])\s*/\s*[O0]\b\.?|(?P<word>SON|DAUGHTER|WIFE)\s+OF\b)"
+    r"(?<=[\s,./(\[])(?:(?P<code>[SDWC])\s*/\s*[O0]\b\.?|"
+    r"(?P<word>SON|DAUGHTER|WIFE)\s+OF\b)"
     r"[\s.:-]*",
     re.IGNORECASE,
 )
@@ -145,8 +146,16 @@ def _relation(text):
                 kind = "wife of"
             else:
                 kind = f"{word.lower()} of"
-            relative = LATE.sub("", text[match.end() :].strip(" -,.:"))
-            return text[: match.start()], kind, relative or None
+            name = text[: match.start()]
+            tail = text[match.end() :]
+            for bracket in BRACKET.finditer(text):
+                if bracket.start() < match.start() < bracket.end():
+                    inner_end = bracket.end(bracket.lastindex)
+                    tail = text[match.end() : inner_end]
+                    name += text[inner_end:]
+                    break
+            relative = LATE.sub("", tail.strip(" -,.:"))
+            return name, kind, relative or None
     return text, None, None
 
 
