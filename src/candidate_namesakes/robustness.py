@@ -69,6 +69,41 @@ def inputs():
     return p[keep].copy()
 
 
+def split_groups(old, new):
+    """Partition candidates by their strongest match to any eligible target."""
+    a, b = old.eq("lookalike"), new.eq("lookalike")
+    return {"both": a & b, "added": b & ~a, "dropped": a & ~b}
+
+
+def marginal_estimates(reference, labeled, rule):
+    d = labeled.copy()
+    regs = ["t_exact", "t_init", "m_exact", "m_init", "log_name_freq"]
+    for prefix, col in (("t_", "like_leader"), ("m_", "like_minor_party")):
+        groups = split_groups(reference[col], d[col])
+        for group, mask in groups.items():
+            if mask.any():
+                d[prefix + group] = mask.astype(float)
+                regs.append(prefix + group)
+    terms = [t for t in regs if t in ("t_both", "t_added", "t_dropped")]
+    for outcome in ("rank_pct", "log_votes"):
+        fit = e._fit(d, outcome, regs)
+        # A shared intercept for all three groups makes each extra indicator
+        # a direct contrast with retained matches, including their covariance.
+        contrast = d.assign(t_both=d[terms].sum(axis=1))
+        delta = e._fit(contrast, outcome, regs)
+        for term in terms:
+            yield dict(
+                rule=rule,
+                outcome=outcome,
+                group=term[2:],
+                candidates=int(d[term].sum()),
+                estimate=fit.coef()[term],
+                se=fit.se()[term],
+                difference=delta.coef()[term] if term != "t_both" else None,
+                difference_se=delta.se()[term] if term != "t_both" else None,
+            )
+
+
 def analyze():
     p = inputs()
     names = (
@@ -88,6 +123,7 @@ def analyze():
     reference = e._sample(original[original.Position > 2])
     rows = []
     scenarios = []
+    marginal = []
     for rule, labels in alternatives(p, names):
         pairs = p[KEY].assign(level=labels).dropna()
         if rule == "published":
@@ -104,6 +140,9 @@ def analyze():
         fits, labeled = e.confusion_table(d)
         if rule == "published":
             pd.testing.assert_series_equal(d.like_leader, reference.like_leader)
+        else:
+            marginal.extend(marginal_estimates(reference, labeled, rule))
+            pd.DataFrame(marginal).to_csv(DEST / "marginal.csv", index=False)
         transfers, n, _ = e.overturn_table(usable, ind, fits)
         for row in transfers:
             scenarios.append(dict(rule=rule, denominator=n, **row))

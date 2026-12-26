@@ -1,6 +1,6 @@
 import pandas as pd
 
-from candidate_namesakes.robustness import alternatives, within_limits
+from candidate_namesakes.robustness import alternatives, split_groups, within_limits
 
 
 def test_limits():
@@ -28,3 +28,14 @@ def test_special_tiers_fixed():
     )
     for _, levels in alternatives(frame, pd.Series(dtype=str)):
         assert levels.tolist() == ["exact", "initials", "lookalike"]
+
+
+def test_split_groups():
+    old = pd.Series(["lookalike", "unlike", "lookalike", "exact", "unlike"])
+    new = pd.Series(["lookalike", "lookalike", "unlike", "exact", "unlike"])
+    groups = split_groups(old, new)
+    assert {key: list(old[mask].index) for key, mask in groups.items()} == {
+        "both": [0],
+        "added": [1],
+        "dropped": [2],
+    }

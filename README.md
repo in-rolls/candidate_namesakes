@@ -237,6 +237,32 @@ margin using the full log premium or the premium net of the minor-party
 comparison. These scenarios cannot identify actual mistaken votes. This
 exercise covers legislative elections only. It does not evaluate Muse ratings.
 
+#### Which candidates change the estimate?
+
+For each alternative, a single regression separates candidates flagged by
+both rules, only by the alternative (added), or only by the published rule
+(dropped). It makes the same split for resemblance to minor-party candidates.
+The unit is an independent candidate, even if several names resemble theirs.
+Each cell shows the number of candidates and their estimated rank advantage
+in percentile points relative to independents with no leader resemblance
+under either rule, holding the other controls fixed.
+
+| Alternative | Both | Added | Dropped |
+|---|---:|---:|---:|
+| 0.60 | 1,542 / 4.70 | 962 / 1.03 | — |
+| Whole name | 1,324 / 4.56 | 1,918 / 1.06 | 218 / 5.47 |
+| 0.80 | 1,234 / 4.69 | — | 308 / 4.61 |
+| Word limits | 1,333 / 4.71 | — | 209 / 4.40 |
+
+Added candidates have a smaller estimated advantage than retained candidates
+at 0.60 (difference −3.66, clustered SE 1.46) and under whole-name matching
+(−3.50, SE 1.29). The corresponding log vote differences are less precise
+(−0.066, SE 0.044 and −0.044, SE 0.039). These are exploratory comparisons.
+Voting results cannot determine whether voters confused two names.
+See `data/build/robustness/marginal.csv` for estimates and direct contrasts
+with the retained group. Splitting the comparison group changes estimates
+slightly relative to the pooled regressions above.
+
 ### Optional paid scoring
 
 No paid calls run during the build. After authorizing the spend and checking the
