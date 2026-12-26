@@ -263,6 +263,42 @@ See `data/build/robustness/marginal.csv` for estimates and direct contrasts
 with the retained group. Splitting the comparison group changes estimates
 slightly relative to the pooled regressions above.
 
+### Bihar panchayat elections
+
+Run `make bihar-robustness` after `make all-pairs`. The [Bihar analysis](src/candidate_namesakes/bihar_robustness.py)
+first reproduces the paper's [table](tabs/bihar.tex) byte for byte. It then
+links each of the 646,399 candidates placed third or lower in 155,194 contests
+to that contest's winner. The vote filters require complete counts, unique
+first and last places, and at least two candidates below second place.
+All eight regressions use the same candidates and control for contest and
+name frequency. The published table uses separate bands for 0.60 to below
+0.80 and 0.80 or higher. Here each rule gets its own regression, keeping
+same-name or alias and containment indicators separate throughout.
+
+| Rule | Candidates resembling winner | Rank difference (SE) | Log vote difference (SE) |
+|---|---:|---:|---:|
+| Residual similarity ≥0.70 | 1,872 | -0.44 (0.88) | -0.024 (0.019) |
+| 0.70 plus word limits | 1,471 | 0.23 (0.99) | -0.003 (0.021) |
+| Residual similarity ≥0.60 | 6,639 | -0.01 (0.47) | -0.002 (0.010) |
+| Residual similarity ≥0.80 | 631 | -0.91 (1.50) | -0.010 (0.032) |
+| Whole name ≥0.70 | 29,631 | -0.51 (0.23) | -0.009 (0.005) |
+| Any shared word | 257,273 | -0.44 (0.13) | -0.012 (0.003) |
+| Shared first word | 3,953 | -0.61 (0.65) | -0.027 (0.015) |
+| Shared last word | 235,393 | -1.24 (0.14) | -0.031 (0.003) |
+
+Rank differences are in percentile points. Standard errors are clustered by
+contest. The command writes the estimates for rank, log(1 +
+votes) and Poisson vote counts to `data/build/robustness/bihar/estimates.csv`.
+
+The last three rules compare full words on folded spellings, excluding
+one-character initials. Word position is literal. For example, नरसिंह प्रसाद
+and नरसिंह बैठा share a first word on ballot `f99588695ec2`. आरती देवी and
+बबीता देवी share a last word on ballot `9604202af179`. A last word can be
+a widely used title or name component. We do not infer family relationships.
+The groups overlap across regressions. Vote totals cannot tell us which
+names voters found similar, what they knew about candidates, or whether
+they relied on symbols.
+
 ### Optional paid scoring
 
 No paid calls run during the build. After authorizing the spend and checking the

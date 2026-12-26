@@ -516,6 +516,10 @@ def overturn_table(usable, ind, conf_fits):
 
 def bihar_table(source):
     """Bihar panchayats, candidates ranked below second place."""
+    return _bihar_results(_bihar_sample(source))
+
+
+def _bihar_sample(source):
     candidates = load_local(source)
     local_pairs = pd.read_parquet("data/release/name_pairs.parquet")
     people = contests_with_votes(candidates)
@@ -532,6 +536,12 @@ def bihar_table(source):
     d["rank_pct"] = rank_pct(d["votes"], d["row_id"])
     d["Votes"] = d["votes"]
     d["constituency"] = d["row_id"]
+    winners = people[people.is_winner].set_index("row_id").candidate_id
+    d["winner_id"] = d.row_id.map(winners)
+    return d
+
+
+def _bihar_results(d):
     d["b_same"] = d["like_winner"].isin(["same name", "alias"]).astype(float)
     d["b_contained"] = (d["like_winner"] == "contained").astype(float)
     d["b_sim8"] = (d["like_winner"] == "similarity 0.8+").astype(float)

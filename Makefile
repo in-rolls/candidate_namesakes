@@ -56,3 +56,7 @@ all-pairs:
 .PHONY: robustness
 robustness:
 	uv run --locked python -m candidate_namesakes.robustness
+
+.PHONY: bihar-robustness
+bihar-robustness:
+	uv run --locked python -m candidate_namesakes.bihar_robustness
