@@ -151,6 +151,75 @@ uncertain band (similarity 0.5-0.8 and contained names; about 50,000 distinct
 pairs, about $1.10); it was stopped after 2,000 pairs on that gate, and its
 output is not published.
 
+## Comparing every pair on a ballot
+
+Run `make all-pairs` after obtaining the pinned inputs with `make fetch`.
+This offline analysis writes to `data/build/all_pairs/`. It leaves the original
+data, published tables, pilot judgments and cached responses intact.
+
+| Archive | Eligible candidate rows | Candidate pairs | Distinct printed pairs |
+|---|---:|---:|---:|
+| Bihar and Rajasthan local elections | 1,629,317 | 3,793,342 | 3,159,784 |
+| Assembly and Lok Sabha | 605,446 | 4,046,671 | 3,954,077 |
+| Combined | 2,234,763 | 7,840,013 | 7,103,306 |
+
+Each contest with n eligible candidates contributes n(n−1)/2 rows. No name
+similarity threshold selects the pairs. This includes by-elections and the
+legislative years flagged for abbreviated names. The original input rules still
+apply, including removal of NOTA from legislative inputs. Unparsed names and
+duplicate records stay in the candidate files with `eligible=False`. Two
+different candidates can have identical names.
+
+- `local_candidates.parquet` and `legislative_candidates.parquet` retain
+  candidate identifiers, printed names, spelling keys and inclusion flags.
+- `local_pairs.parquet` and `legislative_pairs.parquet` identify each pair by
+  `row_id`, `candidate_id_a` and `candidate_id_b` within its archive. Join each
+  side to the corresponding candidate file using the contest and candidate IDs.
+  `smart_distance` runs from zero (closest) to one (furthest). It is one minus
+  the existing differing-word similarity, leaving out shared words such as Devi.
+  Where that comparison is undefined, as for a contained name, use
+  `folded_distance`, normalized Levenshtein distance on the full folded names.
+  The original similarity stays null in these cases. The separate spelling,
+  alias, initial, containment and shared-word flags support the original rules.
+- `muse_inputs.parquet` contains one row per unordered pair of printed strings.
+  We assume a symmetric judgment based on the names alone. The two archives
+  share 10,555 such pairs. The canonical order can differ from the candidate
+  order. Never deduplicate on folded spellings. `pair_id` is a lookup key
+  within this build only. Use `manifest.json` for counts and file hashes.
+
+### Optional paid scoring
+
+No paid calls run during the build. After authorizing the spend and checking the
+model, start with a small number of batches using
+`uv run --locked python -m candidate_namesakes.rate_all_pairs --cap USD --batches N`.
+Replace USD with the cumulative dollar limit and N with a positive integer.
+The fixed random order samples the entire printed-pair universe. Each batch has
+up to 40 pairs. Increasing N extends the same prefix. The client shares one
+spending ledger under `data/build/all_pairs_muse/cache/`. Stop and inspect
+incomplete responses or invalid IDs before extending a run. Check costs,
+repeatability and agreement with human judgments before scaling up.
+
+The prompt covers Indian elections generally and does not see the mechanical
+scores. The earlier Bihar prompt and pilot remain separate. The paid command
+prints the lookup directory, keyed by the input hash and prompt hash.
+Each completed batch is saved with printed names, pair IDs, model, prompt hash
+and `muse_confusion` from 0 (clearly different) to 3 (same name or variant).
+These ordered judgments are not probabilities. For a comparable direction,
+`3 - muse_confusion` gives an ordinal distance. Keep missing judgments null.
+Preserve the lookup and accounting before publishing any results.
+
+For example, after rating a prefix, join the scores to one archive as follows.
+
+```python
+from pathlib import Path
+import pandas as pd
+
+pairs = pd.read_parquet("data/build/all_pairs/local_pairs.parquet")
+ratings = pd.read_parquet(Path(lookup_directory))
+comparison = pairs.merge(ratings, on="pair_id", how="left", validate="m:1")
+comparison["muse_distance"] = 3 - comparison.muse_confusion
+```
+
 ## Do look-alikes draw votes?
 
 Bihar only: Rajasthan records votes for the winner and runner-up alone, so its

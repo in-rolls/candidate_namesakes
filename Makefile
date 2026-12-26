@@ -48,3 +48,7 @@ lint:
 	uv run black --check .
 	uv run isort --check-only .
 	uv run flake8 src tests
+
+.PHONY: all-pairs
+all-pairs:
+	uv run --locked python -m candidate_namesakes.all_pairs
