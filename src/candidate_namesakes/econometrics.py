@@ -231,6 +231,10 @@ def _prepare_tcpd(source):
         + usable["Constituency_Name"].astype(str).str.upper()
     )
 
+    return usable, _attach_pairs(usable, pairs), results
+
+
+def _attach_pairs(usable, pairs):
     pairs = pairs[pairs.row_id.isin(usable.row_id.unique())].dropna(subset=["level"])
     pairs = pairs.assign(rank=pairs["level"].map(TIER_ORDER))
     cols = ["row_id", "level", "rank"]
@@ -269,7 +273,7 @@ def _prepare_tcpd(source):
     attach(is_party & (pos <= 2), "like_leader")
     attach(is_party & (incumbent | national), "like_exante")
     attach(is_party & (pos >= 3), "like_minor_party")
-    return usable, ind, results
+    return ind
 
 
 def confusion_table(d):

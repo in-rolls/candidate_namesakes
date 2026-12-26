@@ -187,6 +187,56 @@ different candidates can have identical names.
   order. Never deduplicate on folded spellings. `pair_id` is a lookup key
   within this build only. Use `manifest.json` for counts and file hashes.
 
+### Do the paper's results depend on the matching rule?
+
+Run `make robustness` after `make all-pairs` with the release files in place.
+The [analysis](src/candidate_namesakes/robustness.py) checks the original
+17,526 legislative pair keys and tiers and reproduces the published vote and
+transfer tables byte for byte. It writes estimates, clustered standard errors
+and transfer scenarios under `data/build/robustness/`. No model calls are needed.
+
+The same 246,894 independents placed third or lower in 41,495 contests enter
+each vote regression. The first count below is the number classified as
+look-alikes of a party candidate who finished first or second. Rank is the
+estimated advantage in percentile points among independents on that ballot.
+Net log votes subtracts the coefficient for resembling a lower-placed party
+candidate from the leader coefficient in the log(1 + votes) regression.
+Parentheses give standard errors clustered by constituency.
+
+| Rule | Independents classified | Rank | Net log votes | Full / net transfers above margin |
+|---|---:|---:|---:|---:|
+| Published, 0.70 | 1,542 | 4.67 (0.94) | 0.016 (0.037) | 13 / 6 |
+| Published plus word limits | 1,333 | 4.70 (1.01) | 0.000 (0.040) | 10 / 4 |
+| Lower cutoff, 0.60 | 2,504 | 3.27 (0.73) | 0.050 (0.028) | 17 / 14 |
+| Higher cutoff, 0.80 | 1,234 | 4.68 (1.06) | −0.031 (0.043) | 8 / 4 |
+| Whole name, 0.70 | 3,242 | 2.48 (0.65) | −0.002 (0.026) | 17 / 4 |
+
+Exact, folded spelling, alias, initials and containment rules stay fixed.
+The published rule compares the remaining words after removing common words
+and requires a shared word or two single-word names. The word limits also
+require equal numbers of remaining full words. Pair them in alphabetical
+order, allowing zero edits for a shorter word of 1–3 characters, one for
+4–7 and two for 8 or more, with two edits total. The whole-name comparison
+uses the full folded string and drops the shared-word requirement. For example,
+SADAL PRASAD and SANT PRASAD (row 53963) score 0.75 together but only 0.40
+after removing PRASAD. Conversely, the word limits exclude G. NATARAJ and
+P. NATARAJAN (row 22907), a plausible resemblance.
+
+The exact/spelling group's rank estimate stays between 7.75 and 7.78 points.
+Broader look-alikes rank higher under every rule, but the mean vote count
+coefficient from Poisson is negative throughout. The leader and minor-party
+log premiums are hard to distinguish under all five rules. The entry gap for
+broad look-alikes ranges from 0.62 to 0.86 percentage points for previous
+top-two parties versus other parties. The close-name gap stays at 0.95 by
+construction. The estimated change in look-alike rank after the 2015 photo
+rule switches sign across specifications.
+
+The last column uses all namesake tiers in 57,166 contests with a party
+runner-up. It counts hypothetical transfers to the runner-up exceeding the
+margin using the full log premium or the premium net of the minor-party
+comparison. These scenarios cannot identify actual mistaken votes. This
+exercise covers legislative elections only. It does not evaluate Muse ratings.
+
 ### Optional paid scoring
 
 No paid calls run during the build. After authorizing the spend and checking the

@@ -52,3 +52,7 @@ lint:
 .PHONY: all-pairs
 all-pairs:
 	uv run --locked python -m candidate_namesakes.all_pairs
+
+.PHONY: robustness
+robustness:
+	uv run --locked python -m candidate_namesakes.robustness
