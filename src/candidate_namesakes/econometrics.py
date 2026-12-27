@@ -231,6 +231,10 @@ def _prepare_tcpd(source):
         + usable["Constituency_Name"].astype(str).str.upper()
     )
 
+    return usable, _attach_pairs(usable, pairs), results
+
+
+def _attach_pairs(usable, pairs):
     pairs = pairs[pairs.row_id.isin(usable.row_id.unique())].dropna(subset=["level"])
     pairs = pairs.assign(rank=pairs["level"].map(TIER_ORDER))
     cols = ["row_id", "level", "rank"]
@@ -269,7 +273,7 @@ def _prepare_tcpd(source):
     attach(is_party & (pos <= 2), "like_leader")
     attach(is_party & (incumbent | national), "like_exante")
     attach(is_party & (pos >= 3), "like_minor_party")
-    return usable, ind, results
+    return ind
 
 
 def confusion_table(d):
@@ -459,7 +463,9 @@ def overturn_table(usable, ind, conf_fits):
         "low": log_fit.coef() - critical * log_fit.se(),
         "high": log_fit.coef() + critical * log_fit.se(),
     }
-    nm = _tiers(ind[ind.row_id.isin(margin.index)].copy(), "like_runner_up")
+    # Keep the winner's tally fixed and never transfer a runner-up's own votes.
+    donors = ind.loc[(ind.Position > 2) & ind.row_id.isin(margin.index)]
+    nm = _tiers(donors.copy(), "like_runner_up")
     nm["tier"] = np.select(
         [nm["t_exact"] == 1, nm["t_init"] == 1, nm["t_look"] == 1],
         ["t_exact", "t_init", "t_look"],
@@ -485,7 +491,7 @@ def overturn_table(usable, ind, conf_fits):
 
     third = usable[(usable.Position == 3) & usable.row_id.isin(margin.index)]
     third = third.drop_duplicates("row_id").set_index("row_id").Votes
-    third_over = float((third > margin.reindex(third.index)).mean())
+    third_over = third > margin.reindex(third.index)
 
     spanner = "Namesake votes exceed the margin"
     table = pd.DataFrame(
@@ -501,7 +507,8 @@ def overturn_table(usable, ind, conf_fits):
     table.columns = pd.MultiIndex.from_tuples(table.columns)
     notes = (
         f"Counts of contests among {len(margin):,} general-election contests "
-        "with a party runner-up. Full premium and net of placebo use the log "
+        "with a party runner-up. Only independent namesakes who finished third "
+        "or lower can supply votes. Full premium and net of placebo use the log "
         "coefficients and leader-minus-placebo differences in "
         "Table~\\ref{tab:confusion}, respectively. The range uses simultaneous "
         "Bonferroni bands for the three full premiums."
@@ -512,6 +519,10 @@ def overturn_table(usable, ind, conf_fits):
 
 def bihar_table(source):
     """Bihar panchayats, candidates ranked below second place."""
+    return _bihar_results(_bihar_sample(source))
+
+
+def _bihar_sample(source):
     candidates = load_local(source)
     local_pairs = pd.read_parquet("data/release/name_pairs.parquet")
     people = contests_with_votes(candidates)
@@ -528,6 +539,12 @@ def bihar_table(source):
     d["rank_pct"] = rank_pct(d["votes"], d["row_id"])
     d["Votes"] = d["votes"]
     d["constituency"] = d["row_id"]
+    winners = people[people.is_winner].set_index("row_id").candidate_id
+    d["winner_id"] = d.row_id.map(winners)
+    return d
+
+
+def _bihar_results(d):
     d["b_same"] = d["like_winner"].isin(["same name", "alias"]).astype(float)
     d["b_contained"] = (d["like_winner"] == "contained").astype(float)
     d["b_sim8"] = (d["like_winner"] == "similarity 0.8+").astype(float)
@@ -692,7 +709,8 @@ def write_macros(usable, ind, d, conf, targets, photo, breaks, overturn, bihar, 
         "ovLookLow": f"{look['low']:,}",
         "ovLookHigh": f"{look['high']:,}",
         "ovLookPointPct": f"{100 * look['point'] / n_margin:.2f}",
-        "thirdOver": f"{100 * third_over:.0f}",
+        "nThirdContests": f"{len(third_over):,}",
+        "thirdOver": f"{100 * third_over.mean():.0f}",
         "nBiharCand": f"{n_bihar:,}",
         "nBiharContests": f"{n_bihar_contests:,}",
         "bhRk": est(b_fits["rank_pct"], "b_same", 1),

@@ -151,6 +151,188 @@ uncertain band (similarity 0.5-0.8 and contained names; about 50,000 distinct
 pairs, about $1.10); it was stopped after 2,000 pairs on that gate, and its
 output is not published.
 
+## Comparing every pair on a ballot
+
+Run `make all-pairs` after obtaining the pinned inputs with `make fetch`.
+This offline analysis writes to `data/build/all_pairs/`. It leaves the original
+data, published tables, pilot judgments and cached responses intact.
+
+| Archive | Eligible candidate rows | Candidate pairs | Distinct printed pairs |
+|---|---:|---:|---:|
+| Bihar and Rajasthan local elections | 1,629,317 | 3,793,342 | 3,159,784 |
+| Assembly and Lok Sabha | 605,446 | 4,046,671 | 3,954,077 |
+| Combined | 2,234,763 | 7,840,013 | 7,103,306 |
+
+Each contest with n eligible candidates contributes n(n−1)/2 rows. No name
+similarity threshold selects the pairs. This includes by-elections and the
+legislative years flagged for abbreviated names. The original input rules still
+apply, including removal of NOTA from legislative inputs. Unparsed names and
+duplicate records stay in the candidate files with `eligible=False`. Two
+different candidates can have identical names.
+
+- `local_candidates.parquet` and `legislative_candidates.parquet` retain
+  candidate identifiers, printed names, spelling keys and inclusion flags.
+- `local_pairs.parquet` and `legislative_pairs.parquet` identify each pair by
+  `row_id`, `candidate_id_a` and `candidate_id_b` within its archive. Join each
+  side to the corresponding candidate file using the contest and candidate IDs.
+  `smart_distance` runs from zero (closest) to one (furthest). It is one minus
+  the existing differing-word similarity, leaving out shared words such as Devi.
+  Where that comparison is undefined, as for a contained name, use
+  `folded_distance`, normalized Levenshtein distance on the full folded names.
+  The original similarity stays null in these cases. The separate spelling,
+  alias, initial, containment and shared-word flags support the original rules.
+- `muse_inputs.parquet` contains one row per unordered pair of printed strings.
+  We assume a symmetric judgment based on the names alone. The two archives
+  share 10,555 such pairs. The canonical order can differ from the candidate
+  order. Never deduplicate on folded spellings. `pair_id` is a lookup key
+  within this build only. Use `manifest.json` for counts and file hashes.
+
+### Do the paper's results depend on the matching rule?
+
+Run `make robustness` after `make all-pairs` with the release files in place.
+The [analysis](src/candidate_namesakes/robustness.py) checks the original
+17,526 legislative pair keys and tiers and reproduces the published vote and
+transfer tables byte for byte. It writes estimates, clustered standard errors
+and transfer scenarios under `data/build/robustness/`. No model calls are needed.
+
+The same 246,894 independents placed third or lower in 41,495 contests enter
+each vote regression. The first count below is the number classified as
+look-alikes of a party candidate who finished first or second. Rank is the
+estimated advantage in percentile points among independents on that ballot.
+Net log votes subtracts the coefficient for resembling a lower-placed party
+candidate from the leader coefficient in the log(1 + votes) regression.
+Parentheses give standard errors clustered by constituency.
+
+| Rule | Independents classified | Rank | Net log votes | Full / net transfers above margin |
+|---|---:|---:|---:|---:|
+| Published, 0.70 | 1,542 | 4.67 (0.94) | 0.016 (0.037) | 11 / 6 |
+| Published plus word limits | 1,333 | 4.70 (1.01) | 0.000 (0.040) | 9 / 4 |
+| Lower cutoff, 0.60 | 2,504 | 3.27 (0.73) | 0.050 (0.028) | 12 / 10 |
+| Higher cutoff, 0.80 | 1,234 | 4.68 (1.06) | −0.031 (0.043) | 7 / 4 |
+| Whole name, 0.70 | 3,242 | 2.48 (0.65) | −0.002 (0.026) | 15 / 4 |
+
+Exact, folded spelling, alias, initials and containment rules stay fixed.
+The published rule compares the remaining words after removing common words
+and requires a shared word or two single-word names. The word limits also
+require equal numbers of remaining full words. Pair them in alphabetical
+order, allowing zero edits for a shorter word of 1–3 characters, one for
+4–7 and two for 8 or more, with two edits total. The whole-name comparison
+uses the full folded string and drops the shared-word requirement. For example,
+SADAL PRASAD and SANT PRASAD (row 53963) score 0.75 together but only 0.40
+after removing PRASAD. Conversely, the word limits exclude G. NATARAJ and
+P. NATARAJAN (row 22907), a plausible resemblance.
+
+The exact/spelling group's rank estimate stays between 7.75 and 7.78 points.
+Broader look-alikes rank higher under every rule, but the mean vote count
+coefficient from Poisson is negative throughout. The leader and minor-party
+log premiums are hard to distinguish under all five rules. The entry gap for
+broad look-alikes ranges from 0.62 to 0.86 percentage points for previous
+top-two parties versus other parties. The close-name gap stays at 0.95 by
+construction. The estimated change in look-alike rank after the 2015 photo
+rule switches sign across specifications.
+
+The last column uses all namesake tiers in 57,166 contests with a party
+runner-up. Only independents who finished third or lower can transfer votes.
+The column counts hypothetical transfers to the runner-up exceeding the
+margin using the full log premium or the premium net of the minor-party
+comparison. These scenarios cannot identify actual mistaken votes. This
+exercise covers legislative elections only. It does not evaluate Muse ratings.
+
+#### Which candidates change the estimate?
+
+For each alternative, a single regression separates candidates flagged by
+both rules, only by the alternative (added), or only by the published rule
+(dropped). It makes the same split for resemblance to minor-party candidates.
+The unit is an independent candidate, even if several names resemble theirs.
+Each cell shows the number of candidates and their estimated rank advantage
+in percentile points relative to independents with no leader resemblance
+under either rule, holding the other controls fixed.
+
+| Alternative | Both | Added | Dropped |
+|---|---:|---:|---:|
+| 0.60 | 1,542 / 4.70 | 962 / 1.03 | — |
+| Whole name | 1,324 / 4.56 | 1,918 / 1.06 | 218 / 5.47 |
+| 0.80 | 1,234 / 4.69 | — | 308 / 4.61 |
+| Word limits | 1,333 / 4.71 | — | 209 / 4.40 |
+
+Added candidates have a smaller estimated advantage than retained candidates
+at 0.60 (difference −3.66, clustered SE 1.46) and under whole-name matching
+(−3.50, SE 1.29). The corresponding log vote differences are less precise
+(−0.066, SE 0.044 and −0.044, SE 0.039). These are exploratory comparisons.
+Voting results cannot determine whether voters confused two names.
+See `data/build/robustness/marginal.csv` for estimates and direct contrasts
+with the retained group. Splitting the comparison group changes estimates
+slightly relative to the pooled regressions above.
+
+### Bihar panchayat elections
+
+Run `make bihar-robustness` after `make all-pairs`. The [Bihar analysis](src/candidate_namesakes/bihar_robustness.py)
+first reproduces the paper's [table](tabs/bihar.tex) byte for byte. It then
+links each of the 646,399 candidates placed third or lower in 155,194 contests
+to that contest's winner. The vote filters require complete counts, unique
+first and last places, and at least two candidates below second place.
+All eight regressions use the same candidates and control for contest and
+name frequency. The published table uses separate bands for 0.60 to below
+0.80 and 0.80 or higher. Here each rule gets its own regression, keeping
+same-name or alias and containment indicators separate throughout.
+
+| Rule | Candidates resembling winner | Rank difference (SE) | Log vote difference (SE) |
+|---|---:|---:|---:|
+| Residual similarity ≥0.70 | 1,872 | -0.44 (0.88) | -0.024 (0.019) |
+| 0.70 plus word limits | 1,471 | 0.23 (0.99) | -0.003 (0.021) |
+| Residual similarity ≥0.60 | 6,639 | -0.01 (0.47) | -0.002 (0.010) |
+| Residual similarity ≥0.80 | 631 | -0.91 (1.50) | -0.010 (0.032) |
+| Whole name ≥0.70 | 29,631 | -0.51 (0.23) | -0.009 (0.005) |
+| Any shared word | 257,273 | -0.44 (0.13) | -0.012 (0.003) |
+| Shared first word | 3,953 | -0.61 (0.65) | -0.027 (0.015) |
+| Shared last word | 235,393 | -1.24 (0.14) | -0.031 (0.003) |
+
+Rank differences are in percentile points. Standard errors are clustered by
+contest. The command writes the estimates for rank, log(1 +
+votes) and Poisson vote counts to `data/build/robustness/bihar/estimates.csv`.
+
+The last three rules compare full words on folded spellings, excluding
+one-character initials. Word position is literal. For example, नरसिंह प्रसाद
+and नरसिंह बैठा share a first word on ballot `f99588695ec2`. आरती देवी and
+बबीता देवी share a last word on ballot `9604202af179`. A last word can be
+a widely used title or name component. We do not infer family relationships.
+The groups overlap across regressions. Vote totals cannot tell us which
+names voters found similar, what they knew about candidates, or whether
+they relied on symbols.
+
+### Optional paid scoring
+
+No paid calls run during the build. After authorizing the spend and checking the
+model, start with a small number of batches using
+`uv run --locked python -m candidate_namesakes.rate_all_pairs --cap USD --batches N`.
+Replace USD with the cumulative dollar limit and N with a positive integer.
+The fixed random order samples the entire printed-pair universe. Each batch has
+up to 40 pairs. Increasing N extends the same prefix. The client shares one
+spending ledger under `data/build/all_pairs_muse/cache/`. Stop and inspect
+incomplete responses or invalid IDs before extending a run. Check costs,
+repeatability and agreement with human judgments before scaling up.
+
+The prompt covers Indian elections generally and does not see the mechanical
+scores. The earlier Bihar prompt and pilot remain separate. The paid command
+prints the lookup directory, keyed by the input hash and prompt hash.
+Each completed batch is saved with printed names, pair IDs, model, prompt hash
+and `muse_confusion` from 0 (clearly different) to 3 (same name or variant).
+These ordered judgments are not probabilities. For a comparable direction,
+`3 - muse_confusion` gives an ordinal distance. Keep missing judgments null.
+Preserve the lookup and accounting before publishing any results.
+
+For example, after rating a prefix, join the scores to one archive as follows.
+
+```python
+from pathlib import Path
+import pandas as pd
+
+pairs = pd.read_parquet("data/build/all_pairs/local_pairs.parquet")
+ratings = pd.read_parquet(Path(lookup_directory))
+comparison = pairs.merge(ratings, on="pair_id", how="left", validate="m:1")
+comparison["muse_distance"] = 3 - comparison.muse_confusion
+```
+
 ## Do look-alikes draw votes?
 
 Bihar only: Rajasthan records votes for the winner and runner-up alone, so its
@@ -325,6 +507,8 @@ to [contests](data/release/tcpd/contests.parquet) to identify a seat.
 The spelling benchmark uses independents
 in other seats in the same state election. The [transfer scenarios](tabs/overturn.tex)
 use the full log premium and the difference from the minor-party premium.
+The winner keeps all votes. Only independent namesakes who finished third
+or lower can supply votes to a party runner-up.
 Rebuilding the paper requires XeLaTeX and latexmk.
 
 `MANIFEST.json` records the input and every output of `make build` with row
