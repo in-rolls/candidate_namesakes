@@ -325,6 +325,8 @@ to [contests](data/release/tcpd/contests.parquet) to identify a seat.
 The spelling benchmark uses independents
 in other seats in the same state election. The [transfer scenarios](tabs/overturn.tex)
 use the full log premium and the difference from the minor-party premium.
+The winner keeps all votes. Only independent namesakes who finished third
+or lower can supply votes to a party runner-up.
 Rebuilding the paper requires XeLaTeX and latexmk.
 
 `MANIFEST.json` records the input and every output of `make build` with row
