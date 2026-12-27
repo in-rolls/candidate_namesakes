@@ -463,7 +463,9 @@ def overturn_table(usable, ind, conf_fits):
         "low": log_fit.coef() - critical * log_fit.se(),
         "high": log_fit.coef() + critical * log_fit.se(),
     }
-    nm = _tiers(ind[ind.row_id.isin(margin.index)].copy(), "like_runner_up")
+    # Keep the winner's tally fixed and never transfer a runner-up's own votes.
+    donors = ind.loc[(ind.Position > 2) & ind.row_id.isin(margin.index)]
+    nm = _tiers(donors.copy(), "like_runner_up")
     nm["tier"] = np.select(
         [nm["t_exact"] == 1, nm["t_init"] == 1, nm["t_look"] == 1],
         ["t_exact", "t_init", "t_look"],
@@ -489,7 +491,7 @@ def overturn_table(usable, ind, conf_fits):
 
     third = usable[(usable.Position == 3) & usable.row_id.isin(margin.index)]
     third = third.drop_duplicates("row_id").set_index("row_id").Votes
-    third_over = float((third > margin.reindex(third.index)).mean())
+    third_over = third > margin.reindex(third.index)
 
     spanner = "Namesake votes exceed the margin"
     table = pd.DataFrame(
@@ -505,7 +507,8 @@ def overturn_table(usable, ind, conf_fits):
     table.columns = pd.MultiIndex.from_tuples(table.columns)
     notes = (
         f"Counts of contests among {len(margin):,} general-election contests "
-        "with a party runner-up. Full premium and net of placebo use the log "
+        "with a party runner-up. Only independent namesakes who finished third "
+        "or lower can supply votes. Full premium and net of placebo use the log "
         "coefficients and leader-minus-placebo differences in "
         "Table~\\ref{tab:confusion}, respectively. The range uses simultaneous "
         "Bonferroni bands for the three full premiums."
@@ -706,7 +709,8 @@ def write_macros(usable, ind, d, conf, targets, photo, breaks, overturn, bihar, 
         "ovLookLow": f"{look['low']:,}",
         "ovLookHigh": f"{look['high']:,}",
         "ovLookPointPct": f"{100 * look['point'] / n_margin:.2f}",
-        "thirdOver": f"{100 * third_over:.0f}",
+        "nThirdContests": f"{len(third_over):,}",
+        "thirdOver": f"{100 * third_over.mean():.0f}",
         "nBiharCand": f"{n_bihar:,}",
         "nBiharContests": f"{n_bihar_contests:,}",
         "bhRk": est(b_fits["rank_pct"], "b_same", 1),

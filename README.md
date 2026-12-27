@@ -205,11 +205,11 @@ Parentheses give standard errors clustered by constituency.
 
 | Rule | Independents classified | Rank | Net log votes | Full / net transfers above margin |
 |---|---:|---:|---:|---:|
-| Published, 0.70 | 1,542 | 4.67 (0.94) | 0.016 (0.037) | 13 / 6 |
-| Published plus word limits | 1,333 | 4.70 (1.01) | 0.000 (0.040) | 10 / 4 |
-| Lower cutoff, 0.60 | 2,504 | 3.27 (0.73) | 0.050 (0.028) | 17 / 14 |
-| Higher cutoff, 0.80 | 1,234 | 4.68 (1.06) | −0.031 (0.043) | 8 / 4 |
-| Whole name, 0.70 | 3,242 | 2.48 (0.65) | −0.002 (0.026) | 17 / 4 |
+| Published, 0.70 | 1,542 | 4.67 (0.94) | 0.016 (0.037) | 11 / 6 |
+| Published plus word limits | 1,333 | 4.70 (1.01) | 0.000 (0.040) | 9 / 4 |
+| Lower cutoff, 0.60 | 2,504 | 3.27 (0.73) | 0.050 (0.028) | 12 / 10 |
+| Higher cutoff, 0.80 | 1,234 | 4.68 (1.06) | −0.031 (0.043) | 7 / 4 |
+| Whole name, 0.70 | 3,242 | 2.48 (0.65) | −0.002 (0.026) | 15 / 4 |
 
 Exact, folded spelling, alias, initials and containment rules stay fixed.
 The published rule compares the remaining words after removing common words
@@ -232,7 +232,8 @@ construction. The estimated change in look-alike rank after the 2015 photo
 rule switches sign across specifications.
 
 The last column uses all namesake tiers in 57,166 contests with a party
-runner-up. It counts hypothetical transfers to the runner-up exceeding the
+runner-up. Only independents who finished third or lower can transfer votes.
+The column counts hypothetical transfers to the runner-up exceeding the
 margin using the full log premium or the premium net of the minor-party
 comparison. These scenarios cannot identify actual mistaken votes. This
 exercise covers legislative elections only. It does not evaluate Muse ratings.
@@ -506,6 +507,8 @@ to [contests](data/release/tcpd/contests.parquet) to identify a seat.
 The spelling benchmark uses independents
 in other seats in the same state election. The [transfer scenarios](tabs/overturn.tex)
 use the full log premium and the difference from the minor-party premium.
+The winner keeps all votes. Only independent namesakes who finished third
+or lower can supply votes to a party runner-up.
 Rebuilding the paper requires XeLaTeX and latexmk.
 
 `MANIFEST.json` records the input and every output of `make build` with row

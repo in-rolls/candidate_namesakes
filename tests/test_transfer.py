@@ -21,6 +21,7 @@ def test_transfers(tmp_path, monkeypatch):
     ind = pd.DataFrame(
         {
             "row_id": [1, 1, 2],
+            "Position": [3, 4, 3],
             "Votes": [20, 10, 20],
             "like_runner_up": ["exact", "lookalike", "exact"],
         }
@@ -39,3 +40,30 @@ def test_transfers(tmp_path, monkeypatch):
     assert rows[-1]["adjusted"] == 0
     assert rows[-1]["low"] == 0
     assert rows[-1]["high"] == 2
+
+
+def test_winning_independent_cannot_transfer_votes(tmp_path, monkeypatch):
+    monkeypatch.setattr(econ, "TABS", tmp_path)
+    poll = pd.DataFrame(
+        {
+            "row_id": [1, 1, 2, 2, 2, 3, 3, 3],
+            "Position": [1, 2, 1, 2, 3, 1, 2, 3],
+            "Party": ["IND", "B", "IND", "B", "IND", "A", "B", "IND"],
+            "Votes": [101, 100, 110, 100, 4, 110, 100, 30],
+        }
+    )
+    ind = poll.loc[poll.Party == "IND"].assign(like_runner_up="exact")
+    tiers = ["t_exact", "t_init", "t_look"]
+    fit = SimpleNamespace(
+        coef=lambda: pd.Series(np.log(2), index=tiers),
+        se=lambda: pd.Series(0.01, index=tiers),
+    )
+    rows, n, third = econ.overturn_table(
+        poll, ind, {"log_votes": fit, "difference": fit}
+    )
+    assert n == 3
+    for row in rows:
+        assert row["contests"] == 2
+        for key in ("bound", "point", "adjusted", "low", "high"):
+            assert row[key] == 1
+    assert third.to_dict() == {2: False, 3: True}
