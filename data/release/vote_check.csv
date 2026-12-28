@@ -7,7 +7,7 @@ all offices,winner,similarity 0.6-0.8,9362,-0.062,0.101,14.825
 all offices,winner,similarity 0.5-0.6,17213,-0.21,0.075,14.825
 all offices,last-placed (placebo),same name,1929,-0.014,0.188,16.009
 all offices,last-placed (placebo),alias,3,-5.684,4.562,16.009
-all offices,last-placed (placebo),initials differ,1,11.022,0.0,16.009
+all offices,last-placed (placebo),initials differ,1,11.022,,16.009
 all offices,last-placed (placebo),contained,711,0.058,0.383,16.009
 all offices,last-placed (placebo),similarity 0.8+,786,-0.511,0.271,16.009
 all offices,last-placed (placebo),similarity 0.6-0.8,7450,-0.285,0.095,16.009
@@ -18,14 +18,14 @@ block_member,winner,similarity 0.8+,126,-0.437,0.613,11.465
 block_member,winner,similarity 0.6-0.8,1106,0.24,0.206,11.465
 block_member,winner,similarity 0.5-0.6,2108,-0.272,0.153,11.465
 block_member,last-placed (placebo),same name,237,0.536,0.389,12.494
-block_member,last-placed (placebo),alias,1,3.206,0.0,12.494
-block_member,last-placed (placebo),initials differ,1,11.022,0.0,12.494
+block_member,last-placed (placebo),alias,1,3.206,,12.494
+block_member,last-placed (placebo),initials differ,1,11.022,,12.494
 block_member,last-placed (placebo),contained,103,-0.495,0.74,12.494
 block_member,last-placed (placebo),similarity 0.8+,135,-0.784,0.528,12.494
 block_member,last-placed (placebo),similarity 0.6-0.8,1071,-0.063,0.186,12.494
 block_member,last-placed (placebo),similarity 0.5-0.6,1979,-0.151,0.14,12.494
 gp_head,winner,same name,382,-0.856,0.37,7.436
-gp_head,winner,alias,1,-4.46,0.0,7.436
+gp_head,winner,alias,1,-4.46,,7.436
 gp_head,winner,contained,104,-0.822,0.987,7.436
 gp_head,winner,similarity 0.8+,125,1.356,0.905,7.436
 gp_head,winner,similarity 0.6-0.8,1187,-0.079,0.23,7.436
@@ -58,7 +58,7 @@ kachahari_head,last-placed (placebo),similarity 0.8+,56,0.062,0.895,14.508
 kachahari_head,last-placed (placebo),similarity 0.6-0.8,546,-0.297,0.257,14.508
 kachahari_head,last-placed (placebo),similarity 0.5-0.6,1112,0.001,0.19,14.508
 kachahari_member,winner,same name,207,0.987,0.802,24.411
-kachahari_member,winner,alias,1,-5.814,0.0,24.411
+kachahari_member,winner,alias,1,-5.814,,24.411
 kachahari_member,winner,contained,84,0.065,1.359,24.411
 kachahari_member,winner,similarity 0.8+,81,-0.597,1.44,24.411
 kachahari_member,winner,similarity 0.6-0.8,811,-0.548,0.46,24.411
@@ -69,7 +69,7 @@ kachahari_member,last-placed (placebo),similarity 0.8+,48,-0.64,2.161,28.641
 kachahari_member,last-placed (placebo),similarity 0.6-0.8,467,-0.617,0.759,28.641
 kachahari_member,last-placed (placebo),similarity 0.5-0.6,834,-0.291,0.495,28.641
 zp_member,winner,same name,43,-0.149,0.76,7.374
-zp_member,winner,alias,1,-11.625,0.0,7.374
+zp_member,winner,alias,1,-11.625,,7.374
 zp_member,winner,contained,17,0.666,1.064,7.374
 zp_member,winner,similarity 0.8+,18,-0.482,1.364,7.374
 zp_member,winner,similarity 0.6-0.8,107,0.353,0.548,7.374

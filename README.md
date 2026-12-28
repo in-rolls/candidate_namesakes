@@ -161,8 +161,14 @@ compares candidates in the same contest: among those who did not win, how much
 higher is the vote share of those whose name resembles the winner's, at each
 level of resemblance, than of those whose name does not? Contest fixed effects
 absorb everything a contest shares; standard errors are clustered by contest.
-As a placebo the same comparison is made against the last-placed candidate,
-whose votes are too few for confusion to matter.
+Here, winner and last place refer to the unique highest and lowest recorded
+vote totals after removing repeated records. The placebo compares candidates
+who finished between first and last by whether they resemble the last-placed
+candidate. Counts include all matches.
+Only contests with variation in a resemblance level contribute to its estimate.
+With just one such contest we report the gap but omit its standard error
+(a dash here and a blank in the CSV). With few contests, treat even the
+reported standard errors cautiously.
 
 <!-- votes:start -->
 
@@ -178,7 +184,7 @@ whose votes are too few for confusion to matter.
 | winner                | similarity 0.5-0.6 |       17,213 |                     -0.21 |             0.07 |
 | last-placed (placebo) | same name          |        1,929 |                     -0.01 |             0.19 |
 | last-placed (placebo) | alias              |            3 |                     -5.68 |             4.56 |
-| last-placed (placebo) | initials differ    |            1 |                    +11.02 |             0.00 |
+| last-placed (placebo) | initials differ    |            1 |                    +11.02 |             —    |
 | last-placed (placebo) | contained          |          711 |                     +0.06 |             0.38 |
 | last-placed (placebo) | similarity 0.8+    |          786 |                     -0.51 |             0.27 |
 | last-placed (placebo) | similarity 0.6-0.8 |        7,450 |                     -0.28 |             0.10 |
@@ -197,11 +203,11 @@ could be hidden by that difference. By office, in
 
 | File | Rows | Each row is |
 |---|---:|---|
-| [`data/release/contests.parquet`](data/release/contests.parquet) | 463,524 | a contest |
+| [`data/release/contests.parquet`](data/release/contests.parquet) | 474,969 | a contest |
 | [`data/release/namesake_candidates.parquet`](data/release/namesake_candidates.parquet) | see `MANIFEST.json` | a candidate with a spelling namesake or a look-alike |
 | [`data/release/name_pairs.parquet`](data/release/name_pairs.parquet) | see `MANIFEST.json` | a pair of candidates in one contest whose names resemble each other (spelling namesakes, contained names, or similarity at least 0.5) |
-| [`data/release/summary.csv`](data/release/summary.csv) | 12 | a year and office |
-| [`data/release/vote_check.csv`](data/release/vote_check.csv) | 70 | an office, comparison and resemblance level |
+| [`data/release/summary.csv`](data/release/summary.csv) | 16 | a state, year, office and election type |
+| [`data/release/vote_check.csv`](data/release/vote_check.csv) | 80 | an office, comparison and resemblance level |
 
 `contests.parquet` keeps the pooled seat columns (`row_id`, `state`, `year`, `tier`,
 `tier_local`, `district`, `block`, `gp_no`, `gram_panchayat`, `ward_no`,
