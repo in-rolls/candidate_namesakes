@@ -109,12 +109,14 @@ def within_contest_fit(frame, column):
     fit = sm.OLS(demeaned.vote_share_pct, demeaned[levels]).fit(
         cov_type="cluster", cov_kwds={"groups": groups}
     )
+    # A level constant within a contest contributes no within-contest contrast.
+    support = demeaned[levels].ne(0).groupby(groups).any().sum()
     return pd.DataFrame(
         {
             "level": levels,
             "candidates": [int(counts[name]) for name in levels],
-            "vote_share_gap_pct": fit.params.values,
-            "std_error": fit.bse.values,
+            "vote_share_gap_pct": fit.params.where(support > 0).values,
+            "std_error": fit.bse.where(support > 1).values,
         }
     )
 
@@ -137,8 +139,13 @@ def vote_markdown(result, people):
     return (
         note
         + "\n\n"
-        + table.to_markdown(
-            index=False, floatfmt=("", "", "", "+.2f", ".2f"), intfmt=","
+        + table.astype(object)
+        .where(table.notna(), None)
+        .to_markdown(
+            index=False,
+            missingval="—",
+            floatfmt=("", "", "", "+.2f", ".2f"),
+            intfmt=",",
         )
     )
 
