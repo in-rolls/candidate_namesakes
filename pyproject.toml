@@ -3,7 +3,7 @@ name = "candidate-namesakes"
 version = "0.1.0"
 description = "Candidates who share a name with a rival in the same Indian local-election contest"
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.14"
 authors = [{ name = "Gaurav Sood" }]
 license = "MIT"
 license-files = ["LICENSE"]
@@ -48,6 +48,7 @@ addopts = ["-ra", "--strict-config", "--strict-markers"]
 museclient = { git = "https://github.com/gojiplus/museclient", rev = "2063b1b" }
 
 [tool.codespell]
+ignore-regex = 'PADAM SINGH|ACKNOWLEDGEMENT:'
 builtin = "clear,rare,en-GB_to_en-US"
 skip = "*.pdf,*.png,*.jpg,*.jpeg,*.gif,*.csv,*.tsv,*.json,*.geojson,*.graphml,*.ipynb,*.html,*.svg,*.bib,*.bbl,*.lock,*.parquet,*.rda,*.rds,*.RData,*.dta,*.xlsx,*.xml,*.min.js,*.map,*.log,*.aux"
 ignore-words-list = "centre"
